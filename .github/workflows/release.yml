@@ -64,7 +64,7 @@ jobs:
           URL="https://github.com/dlang-supplemental/dui/releases/download/v${BUNDLED_DUI_DEMO_VER}/dui-demo-${BUNDLED_DUI_DEMO_VER}-${{ matrix.triplet }}.${{ matrix.demo_ext }}"
           curl -fSL "$URL" -o "demo-bundle.${{ matrix.demo_ext }}"
           if [[ "${{ matrix.demo_ext }}" == "zip" ]]; then
-            unzip -q "demo-bundle.zip" -d bundled-demo
+            pwsh -NoProfile -NonInteractive -Command "Expand-Archive -Path demo-bundle.zip -DestinationPath bundled-demo -Force"
           else
             tar -xzf "demo-bundle.tar.gz" -C bundled-demo
           fi
