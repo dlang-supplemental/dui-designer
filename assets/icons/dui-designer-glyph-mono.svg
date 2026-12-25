@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="currentColor">
+  <!-- Shared DUI Designer monochrome glyph (currentColor, pure evenodd path cutouts) -->
+  <g transform="translate(0.37 1.37)">
+    <!-- Blueprint artboard outer slab with diagonal stylus moat + knocked-out UI studio grid panels -->
+    <path fill-rule="evenodd" d="
+      M 14.0 7.5 H 42.0 A 6.5 6.5 0 0 1 48.5 14.0 V 37.3 Q 48.5 39.0 47.3 37.8 L 45.51 36.01 L 35.1 32.38 Q 33.98 31.98 34.38 33.1 L 38.01 43.51 L 41.8 47.3 Q 43.0 48.5 41.3 48.5 H 14.0 A 6.5 6.5 0 0 1 7.5 42.0 V 14.0 A 6.5 6.5 0 0 1 14.0 7.5 Z
+      M 14.7 12.5 H 41.3 A 2.2 2.2 0 0 1 43.5 14.7 V 18.8 A 2.2 2.2 0 0 1 41.3 21.0 H 14.7 A 2.2 2.2 0 0 1 12.5 18.8 V 14.7 A 2.2 2.2 0 0 1 14.7 12.5 Z
+      M 14.7 24.0 H 22.8 A 2.2 2.2 0 0 1 25.0 26.2 V 41.3 A 2.2 2.2 0 0 1 22.8 43.5 H 14.7 A 2.2 2.2 0 0 1 12.5 41.3 V 26.2 A 2.2 2.2 0 0 1 14.7 24.0 Z
+      M 28.0 24.0 H 43.5 V 32.6 L 35.3 29.7 Q 31.5 28.4 32.8 32.2 L 35.8 43.5 H 28.0 Z
+    "/>
+
+    <!-- Hollow corner anchor handle inside top-left of drafting slot -->
+    <path fill-rule="evenodd" d="
+      M 29.3 25.3 H 32.3 V 28.3 H 29.3 Z
+      M 30.1 26.1 V 27.5 H 31.5 V 26.1 Z
+    "/>
+
+    <!-- Sleek drafting stylus with clean negative-space collar notch separating nib from barrel -->
+    <g transform="translate(35.75 33.75) rotate(45)">
+      <!-- Tapered nib -->
+      <path d="M 0 0 L 8.2 -3.35 V 3.35 Z"/>
+      <!-- Separated barrel -->
+      <path d="M 10.6 -3.55 H 23.2 A 3.55 3.55 0 0 1 26.75 0 A 3.55 3.55 0 0 1 23.2 3.55 H 10.6 Z"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,51 @@
+installer {
+    name "DUI Designer"
+    version "0.1.0"
+    id "org.dlangsupplemental.DuiDesigner"
+    publisher "dlang-supplemental"
+    description "Craft-style visual UI designer for DUI (bundles DUI Demo)"
+    plugin "nsis"
+    app-kind "gui"
+    exe "dui-designer.exe"
+    path-mode "shim"
+    shim-scope "user"
+    updates {
+        channel "stable"
+        repo "dlang-supplemental/dui-designer"
+        feed "https://github.com/dlang-supplemental/dui-designer/releases/latest/download/latest.json"
+        winget-id "DlangSupplemental.DuiDesigner"
+    }
+    extras {
+        installDir "$LOCALAPPDATA\\Programs\\DuiDesigner"
+        outFile "DuiDesigner-0.1.0-windows-x64-setup.exe"
+        startMenuName "DUI Designer"
+        startMenuComment "Craft-style visual UI designer for DUI (includes DUI Demo)"
+        productCode "{6B4D8E21-9A3C-4F55-821D-7E4A2B9C5F10}"
+        requestExecutionLevel "user"
+        upgradeCode "{C3A7F108-5D42-4B6E-9F80-2A6E1C8D3B44}"
+    }
+    files {
+        file "dui-designer.exe"
+        file "dui-designer.ico"
+        file "dui-demo.exe"
+        file "dui-demo.ico"
+        file "GoogleSans.ttf"
+        file "GoogleSans-Italic.ttf"
+        file "OFL.txt"
+        file "update-config.kdl"
+        file "LICENSE"
+        file "README.md"
+        file "VERSION"
+    }
+    shims {
+        shim "dui-designer" target="dui-designer.exe"
+        shim "dui-demo" target="dui-demo.exe"
+    }
+    post-install {
+        run "dui-demo.exe" args="--register-version --snapshot"
+        run "dui-demo.exe" args="--install-shortcut"
+    }
+    pre-uninstall {
+        run "dui-demo.exe" args="--remove-shortcut"
+    }
+}

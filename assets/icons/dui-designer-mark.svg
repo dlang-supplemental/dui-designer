@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="tileSlate" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#2A3242"/>
+      <stop offset="100%" stop-color="#1E2430"/>
+    </linearGradient>
+    <linearGradient id="tileRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8F9FB" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#7A8CA8" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="ddArtboardOnTile" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="#53627D"/>
+      <stop offset="100%" stop-color="#364257"/>
+    </linearGradient>
+    <linearGradient id="ddIvoryOnTile" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0%" stop-color="#F8F9FB"/>
+      <stop offset="100%" stop-color="#E9EDF2"/>
+    </linearGradient>
+    <linearGradient id="ddFerruleOnTile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8F9FB"/>
+      <stop offset="55%" stop-color="#DCE2EC"/>
+      <stop offset="100%" stop-color="#B9C4D4"/>
+    </linearGradient>
+    <linearGradient id="ddCrimsonTopOnTile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E25D53"/>
+      <stop offset="100%" stop-color="#BD3F36"/>
+    </linearGradient>
+    <linearGradient id="ddCrimsonBotOnTile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B03931"/>
+      <stop offset="100%" stop-color="#8C2822"/>
+    </linearGradient>
+    <linearGradient id="ddSpecOnTile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8F9FB" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#F8F9FB" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Restrained rounded-square slate tile (rx=14) matching dui-demo-mark.svg bezel -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#tileSlate)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="url(#tileRim)" stroke-width="1"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="#8597B4" stroke-width="0.65" stroke-opacity="0.30"/>
+
+  <!-- Shared DUI Designer glyph centered optically inside the tile (scale 0.78 matching dui-demo) -->
+  <g transform="translate(32 32) scale(0.78) translate(-31.63 -30.63)">
+    <!-- Slate blueprint artboard lifted for crisp contrast on the dark app tile -->
+    <path d="M 14.0 7.5 H 42.0 A 6.5 6.5 0 0 1 48.5 14.0 V 37.3 Q 48.5 39.0 47.3 37.8 L 45.51 36.01 L 35.1 32.38 Q 33.98 31.98 34.38 33.1 L 38.01 43.51 L 41.8 47.3 Q 43.0 48.5 41.3 48.5 H 14.0 A 6.5 6.5 0 0 1 7.5 42.0 V 14.0 A 6.5 6.5 0 0 1 14.0 7.5 Z"
+          fill="url(#ddArtboardOnTile)"/>
+    <path d="M 14.0 8.0 H 42.0 A 6.0 6.0 0 0 1 48.0 14.0 V 36.9 Q 48.0 37.8 47.36 37.16 L 45.78 35.58 L 34.45 31.62 Q 33.17 31.17 33.62 32.45 L 37.58 43.78 L 41.16 47.36 Q 41.8 48.0 40.9 48.0 H 14.0 A 6.0 6.0 0 0 1 8.0 42.0 V 14.0 A 6.0 6.0 0 0 1 14.0 8.0 Z"
+          fill="none" stroke="url(#ddSpecOnTile)" stroke-width="0.9"/>
+
+    <!-- Subtle blueprint snap-grid crosshairs -->
+    <g stroke="#9DB0CE" stroke-width="0.75" stroke-opacity="0.30" stroke-linecap="round">
+      <line x1="26.5" y1="11.2" x2="26.5" y2="44.8"/>
+      <line x1="11.2" y1="22.5" x2="44.8" y2="22.5"/>
+    </g>
+
+    <!-- Top studio header bar -->
+    <rect x="12.5" y="12.5" width="31.0" height="8.5" rx="2.2" fill="url(#ddIvoryOnTile)"/>
+
+    <!-- Left structural UI panel -->
+    <rect x="12.5" y="24.0" width="12.5" height="19.5" rx="2.2" fill="url(#ddIvoryOnTile)"/>
+
+    <!-- Active crimson drafting slot bed & snap crosshairs -->
+    <path d="M 28.0 24.0 H 43.5 V 34.4 L 35.1 31.4 Q 33.1 30.7 33.8 32.7 L 37.0 43.5 H 28.0 Z"
+          fill="#E0675E" fill-opacity="0.22"/>
+    <g stroke="#F08A82" stroke-width="0.85" stroke-opacity="0.52" stroke-linecap="round">
+      <line x1="29.4" y1="33.75" x2="32.9" y2="33.75"/>
+      <line x1="35.75" y1="25.5" x2="35.75" y2="30.8"/>
+    </g>
+
+    <!-- Active Crimson drafting selection frame -->
+    <path d="M 38.01 43.50 H 28.0 V 24.0 H 43.5 V 35.31"
+          fill="none" stroke="#E0675E" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.90"/>
+
+    <!-- Crisp corner anchor handles matching dui-demo-mark.svg -->
+    <rect x="26.4" y="22.4" width="3.2" height="3.2" rx="0.65" fill="#1E2430" stroke="#E0675E" stroke-width="1.1"/>
+    <rect x="41.9" y="22.4" width="3.2" height="3.2" rx="0.65" fill="#1E2430" stroke="#E0675E" stroke-width="1.1"/>
+    <rect x="26.4" y="41.9" width="3.2" height="3.2" rx="0.65" fill="#1E2430" stroke="#E0675E" stroke-width="1.1"/>
+
+    <!-- Sleek faceted drafting stylus -->
+    <g transform="translate(35.75 33.75) rotate(45)">
+      <!-- Tapered Ivory nib -->
+      <path d="M 0 0 L 8.5 -3.45 L 8.5 3.45 Z" fill="url(#ddIvoryOnTile)"/>
+      <!-- Precision dark graphite point -->
+      <path d="M 0 0 L 3.4 -1.38 L 3.4 1.38 Z" fill="#1E2430"/>
+
+      <!-- Machined Ivory ferrule collar -->
+      <rect x="8.5" y="-3.55" width="2.9" height="7.1" rx="0.45" fill="url(#ddFerruleOnTile)"/>
+      <line x1="8.5" y1="-3.3" x2="8.5" y2="3.3" stroke="#2A3242" stroke-width="0.5" stroke-opacity="0.35"/>
+      <line x1="11.4" y1="-3.3" x2="11.4" y2="3.3" stroke="#2A3242" stroke-width="0.5" stroke-opacity="0.35"/>
+
+      <!-- Faceted Crimson barrel -->
+      <path d="M 11.4 -3.55 H 23.2 A 3.55 3.55 0 0 1 26.75 0 H 11.4 Z" fill="url(#ddCrimsonTopOnTile)"/>
+      <path d="M 11.4 0 H 26.75 A 3.55 3.55 0 0 1 23.2 3.55 H 11.4 Z" fill="url(#ddCrimsonBotOnTile)"/>
+
+      <!-- Crisp top-edge specular highlight & rim -->
+      <line x1="12.3" y1="-2.0" x2="23.1" y2="-2.0" stroke="#F8F9FB" stroke-width="0.9" stroke-opacity="0.42" stroke-linecap="round"/>
+      <path d="M 11.4 -3.55 H 23.2 A 3.55 3.55 0 0 1 26.75 0 A 3.55 3.55 0 0 1 23.2 3.55 H 11.4 Z"
+            fill="none" stroke="url(#ddSpecOnTile)" stroke-width="0.7"/>
+    </g>
+  </g>
+</svg>

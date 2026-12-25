@@ -1,0 +1,10 @@
+= changelog
+
+== 2026-12-25
+
+=== Initial standalone release of DUI Designer (0.1.0)
+
+* Split the Craft-style visual UI Designer out of `dlang-supplemental/dui` into its own repository (`dlang-supplemental/dui-designer`) with its own brand icon family, custom launch splash overlay, and independent release cycle.
+* Combined installer (`DuiDesigner-0.1.0-windows-x64-setup.exe`) ships **both** `dui-designer.exe` and `dui-demo.exe` (`0.7.0`), creates Start Menu shortcuts and CLI shims for both apps, and registers/snapshots `dui-demo` for offline local version switching.
+* Added top-bar **Open DUI Demo** button, **Local Version Switcher** (with project-pinned `dui` detection from `dub.selections.json` / `dub.sdl`), and Inspector **View `<Widget>` in DUI Demo** deep-link button.
+* Kept live in-memory `dui.builder.v1.BuilderService` + `UiProbeService` RPC (`pipe://dui-designer`, `unix:///tmp/dui-designer.sock`, `grpc://`, `mem://`), `.dui.kdl`/`.json`/`.d` open/save/export, >6-edit save prompt (`--no-save-prompt`), `LaunchSplash` component & template, and embedded `SettingsShell` with Rendering Policy, What's New, and Updates & Diagnostics.

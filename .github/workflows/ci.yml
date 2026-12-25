@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cfg: application
+          - os: ubuntu-24.04-arm
+            cfg: application
+          - os: windows-latest
+            cfg: windowed
+          - os: windows-11-arm
+            cfg: windowed
+          - os: macos-15
+            cfg: application
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - run: dub test --compiler=ldc2
+      - name: Build & self-test (POSIX)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          dub build --compiler=ldc2 --config=${{ matrix.cfg }} --build=release
+          ./dui-designer --self-test
+      - name: Build & self-test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dub build --compiler=ldc2 --config=${{ matrix.cfg }} --build=release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process -FilePath .\dui-designer.exe -ArgumentList '--self-test' -Wait -PassThru -NoNewWindow
+          exit $p.ExitCode
