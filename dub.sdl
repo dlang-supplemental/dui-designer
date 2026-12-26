@@ -12,7 +12,7 @@ importPaths "source"
 stringImportPaths "." "assets/icons"
 copyFiles "assets/icons/dui-designer.ico"
 
-dependency "dui" version="~>0.7.0"
+dependency "dui" version="~>0.7.3"
 dependency "dew" version="~>0.1.25"
 dependency "protorpc" version="~>0.1.1"
 dependency "tgc" version="~>0.2.0"

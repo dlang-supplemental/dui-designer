@@ -1,5 +1,12 @@
 = changelog
 
+== 2026-12-26
+
+=== Launch What's new in its own window
+
+* After an update, DUI Designer opens the shared edgeless What's new popup instead of covering the studio with a dialog. Settings still keeps What's new, and **Open What's new window** reopens the same close-only popup.
+* Depends on `dui` `~>0.7.3` for `showWhatsNewWindow`.
+
 == 2026-12-25
 
 === Initial standalone release of DUI Designer (0.1.0)

@@ -6,63 +6,38 @@ import dui;
 import dui.render_settings : RenderingSettingsCard;
 import dui.settings_shell : SettingsCategorySpec, SettingsChromeActions, SettingsShell;
 import dui.updates_diagnostics : UpdatesDiagnosticsActions, UpdatesDiagnosticsSection;
+import dui.whats_new : WhatsNewActions, WhatsNewCards;
+import dui.window.whats_new_window : showWhatsNewWindow;
 import dui_designer.builder_view : buildBuilderView;
 import dui_designer.changelog_data : activeChangelogVersion, designerChangelogReleases;
 import dui_designer.designer_splash : designerVersion;
 import dui_designer.state;
 
+WhatsNewActions designerWhatsNewActions(DesignerAppState st) @trusted
+{
+    WhatsNewActions acts;
+    acts.onOpenUrl = (string url) @safe {
+        if (st.onOpenExternal !is null)
+            st.onOpenExternal(url);
+    };
+    acts.onOpenSetting = (string target) @safe {
+        st.whatsNewOpen = false;
+        st.deepLinkToSetting("rendering", target);
+    };
+    return acts;
+}
+
+void presentDesignerWhatsNewWindow(DesignerAppState st, void* parentHwnd = null) @trusted
+{
+    st.whatsNewOpen = false;
+    showWhatsNewWindow(parentHwnd, "DUI Designer", designerVersion, designerChangelogReleases,
+        designerWhatsNewActions(st), st.isDark);
+}
+
 /// Build revisitable "What's new" cards for DUI Designer.
 Widget buildWhatsNewCards(DesignerAppState st) @trusted
 {
-    Widget[] sections;
-    foreach (ref rel; designerChangelogReleases)
-    {
-        sections ~= hintSurface(
-            VStack(
-                HStack(VectorIcon(lucideSparkles(), 16), Label("DUI Designer " ~ rel.version_, LabelStyle.caption)).spacing(6).alignItems(AlignItems.Center),
-                Label("What's new in " ~ rel.version_, LabelStyle.title2).margin(0),
-                Label(rel.summary, LabelStyle.secondary).wrap(true).width(Length.percent(100))
-            ).spacing(6).padding(16).width(Length.percent(100)),
-            SurfaceRole.listRowSelected, true, 10f
-        );
-
-        foreach (ref item; rel.items)
-        {
-            const(IconGlyph)* ico = lucideSparkles();
-            if (item.icon == "layers") ico = lucideLayers();
-            else if (item.icon == "terminal") ico = lucideTerminal();
-            Widget[] cardKids = [
-                HStack(
-                    hintSurface(HStack(VectorIcon(ico, 16)).padding(8), SurfaceRole.muted, false, 8f),
-                    VStack(
-                        Label(item.title, LabelStyle.headline).margin(0),
-                        Label(item.body, LabelStyle.secondary).wrap(true).width(Length.percent(100))
-                    ).spacing(3).flexGrow(1).alignItems(AlignItems.Stretch)
-                ).spacing(12).width(Length.percent(100)).alignItems(AlignItems.Start)
-            ];
-            if (item.settingTarget.length)
-            {
-                const target = item.settingTarget;
-                cardKids ~= HStack(
-                    Spacer(),
-                    StyledButton(item.actionLabel.length ? item.actionLabel : "Open this setting",
-                        ButtonVariant.bordered, () @safe {
-                            st.whatsNewOpen = false;
-                            st.deepLinkToSetting("rendering", target);
-                        })
-                ).width(Length.percent(100));
-            }
-            sections ~= Card(cardKids);
-        }
-        const url = rel.fullNotesUrl;
-        sections ~= HStack(
-            VectorIcon(lucideExternalLink(), 14),
-            Hyperlink("Read the full release notes on " ~ rel.fullNotesHost, () @safe {
-                if (st.onOpenExternal !is null) st.onOpenExternal(url);
-            }, LabelStyle.body, true)
-        ).spacing(6).alignItems(AlignItems.Center);
-    }
-    return VStack(sections).spacing(10).width(Length.percent(100)).alignItems(AlignItems.Stretch);
+    return WhatsNewCards("DUI Designer", designerChangelogReleases, designerWhatsNewActions(st));
 }
 
 private Widget buildSettingsView(ref DuiApp app, DesignerAppState st) @trusted
@@ -83,6 +58,10 @@ private Widget buildSettingsView(ref DuiApp app, DesignerAppState st) @trusted
     case "whats-new":
         body = VStack(
             SwitchControl(st.showWhatsNewAfterUpdate, "Show What's new automatically after an update"),
+            StyledButton("Open What's new window", ButtonVariant.bordered, () @safe {
+                if (st.onShowWhatsNew !is null)
+                    st.onShowWhatsNew();
+            }),
             buildWhatsNewCards(st)
         ).spacing(12).width(Length.percent(100)).alignItems(AlignItems.Stretch);
         break;
@@ -259,23 +238,6 @@ Widget buildDesignerRoot(ref DuiApp app, DesignerAppState st) @trusted
             }),
             StyledButton("Close", ButtonVariant.bordered, () @safe {
                 st.demoVersionMenuOpen = false;
-                rebuild();
-            })
-        );
-    }
-
-    if (st.whatsNewOpen.value)
-    {
-        return Dialog(
-            st.whatsNewOpen,
-            "What's new in DUI Designer " ~ designerVersion,
-            ScrollView(buildWhatsNewCards(st)).height(360).width(Length.percent(100)).clipContent(true),
-            StyledButton("View in Settings", ButtonVariant.bordered, () @safe {
-                st.whatsNewOpen = false;
-                st.deepLinkToSetting("whats-new", "settings.updates");
-            }),
-            StyledButton("Done", ButtonVariant.accent, () @safe {
-                st.whatsNewOpen = false;
                 rebuild();
             })
         );

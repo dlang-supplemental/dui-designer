@@ -15,7 +15,7 @@ import dui_designer.builder_model : BuilderDocument;
 import dui_designer.builder_rpc;
 import dui_designer.designer_splash : designerVersion, makeDuiDesignerSplashConfig;
 import dui_designer.state;
-import dui_designer.ui_root : buildDesignerRoot;
+import dui_designer.ui_root : buildDesignerRoot, presentDesignerWhatsNewWindow;
 import std.conv : to;
 import std.file : exists, mkdirRecurse, write;
 import std.path : buildPath;
@@ -593,6 +593,9 @@ int main(string[] args)
             stderr.writeln("Failed to create Win32 window.");
             return 1;
         }
+        st.onShowWhatsNew = () @trusted { presentDesignerWhatsNewWindow(st, cast(void*) host.hwnd); };
+        if (st.whatsNewOpen.value)
+            presentDesignerWhatsNewWindow(st, cast(void*) host.hwnd);
         if (!noSplash)
             endLaunchSplash(splashMinMs);
         return host.runMessageLoop();

@@ -1,25 +1,11 @@
 /// Structured in-app changelog highlights for DUI Designer ("What's new").
 module dui_designer.changelog_data;
 
+public import dui.whats_new : WhatsNewHighlight, WhatsNewRelease;
 import dui_designer.designer_splash : designerVersion;
 
-struct ChangelogHighlight
-{
-    string icon;
-    string title;
-    string body;
-    string settingTarget;
-    string actionLabel;
-}
-
-struct ChangelogRelease
-{
-    string version_;
-    string summary;
-    string fullNotesHost;
-    string fullNotesUrl;
-    immutable(ChangelogHighlight)[] items;
-}
+alias ChangelogHighlight = WhatsNewHighlight;
+alias ChangelogRelease = WhatsNewRelease;
 
 static immutable ChangelogRelease[] designerChangelogReleases = [
     ChangelogRelease(
