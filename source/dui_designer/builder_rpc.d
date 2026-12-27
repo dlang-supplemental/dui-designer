@@ -102,6 +102,7 @@ struct BuilderStateResponse
     @protoField(14) bool canUndo;
     @protoField(15) bool canRedo;
     @protoField(16) string themeMode;
+    @protoField(17) string backdropMode;
     mixin AssertValidProtoSchema!BuilderStateResponse;
 }
 
@@ -160,6 +161,7 @@ struct SetEditorModeRequest
     @protoField(3) string stageTab;
     @protoField(4) string viewport;
     @protoField(5) string themeMode;
+    @protoField(6) string backdropMode;
     mixin AssertValidProtoSchema!SetEditorModeRequest;
 }
 
@@ -258,6 +260,7 @@ BuilderStateResponse snapshotBuilderState(DesignerAppState state) @safe
     resp.canUndo = state.builder.history.canUndo();
     resp.canRedo = state.builder.history.canRedo();
     resp.themeMode = state.isDark ? "dark" : "light";
+    resp.backdropMode = backdropMaterialId(state.backdrop.material);
 
     // Stable preorder emit starting from root
     void emit(string id) @safe
@@ -435,36 +438,86 @@ final class BuilderRpcService
         registerProto!(SetEditorModeRequest, BuilderMutationResponse)(dispatcher, methodSetEditorMode,
             (const ref SetEditorModeRequest req, out BuilderMutationResponse resp) @trusted {
                 runOnUi(() @trusted {
+                    // Validate all requested fields into locals before committing atomically.
+                    bool hasView; DesignerView nextView;
+                    bool hasPreview; bool nextPreview;
+                    bool hasStageTab; string nextStageTab;
+                    bool hasViewport; string nextViewport;
+                    bool hasTheme; bool nextDark;
+                    bool hasBackdrop; BackdropMaterial nextBackdrop;
+
                     if (req.appMode.length)
                     {
                         switch (req.appMode.toLower.strip)
                         {
-                        case "settings": state.view = DesignerView.settings; break;
-                        case "builder":  state.view = DesignerView.builder; break;
-                        default: break;
+                        case "settings": nextView = DesignerView.settings; hasView = true; break;
+                        case "builder":  nextView = DesignerView.builder; hasView = true; break;
+                        default:
+                            fillMutStats(resp, false, "Invalid appMode: " ~ req.appMode);
+                            return;
                         }
                     }
                     if (req.editorMode.length)
-                        state.builder.previewMode = (req.editorMode.toLower.strip == "preview");
+                    {
+                        const em = req.editorMode.toLower.strip;
+                        if (em == "preview") { nextPreview = true; hasPreview = true; }
+                        else if (em == "edit") { nextPreview = false; hasPreview = true; }
+                        else { fillMutStats(resp, false, "Invalid editorMode: " ~ req.editorMode); return; }
+                    }
                     if (req.stageTab.length)
                     {
                         const st = req.stageTab.toLower.strip;
-                        if (st == "canvas" || st == "code")
-                            state.builder.stageTab = st;
+                        if (st == "canvas" || st == "code") { nextStageTab = st; hasStageTab = true; }
+                        else { fillMutStats(resp, false, "Invalid stageTab: " ~ req.stageTab); return; }
                     }
                     if (req.viewport.length)
                     {
                         const vp = req.viewport.toLower.strip;
-                        if (vp == "fluid" || vp == "desktop" || vp == "tablet" || vp == "phone")
-                            state.builder.viewport = vp;
+                        if (vp == "fluid" || vp == "desktop" || vp == "tablet" || vp == "phone") { nextViewport = vp; hasViewport = true; }
+                        else { fillMutStats(resp, false, "Invalid viewport: " ~ req.viewport); return; }
                     }
                     if (req.themeMode.length)
                     {
                         const tm = req.themeMode.toLower.strip;
-                        state.isDark = (tm == "dark");
+                        if (tm == "dark") { nextDark = true; hasTheme = true; }
+                        else if (tm == "light") { nextDark = false; hasTheme = true; }
+                        else { fillMutStats(resp, false, "Invalid themeMode: " ~ req.themeMode); return; }
+                    }
+                    if (req.backdropMode.length)
+                    {
+                        const sentinel = cast(BackdropMaterial) 255;
+                        const parsed = parseBackdropMaterial(req.backdropMode, sentinel);
+                        if (parsed == sentinel)
+                        {
+                            fillMutStats(resp, false, "Invalid backdropMode: " ~ req.backdropMode);
+                            return;
+                        }
+                        nextBackdrop = parsed;
+                        hasBackdrop = true;
+                    }
+
+                    bool syncNeeded = false;
+                    if (hasView) state.view = nextView;
+                    if (hasPreview) state.builder.previewMode = nextPreview;
+                    if (hasStageTab) state.builder.stageTab = nextStageTab;
+                    if (hasViewport) state.builder.viewport = nextViewport;
+                    if (hasTheme)
+                    {
+                        state.isDark = nextDark;
                         if (duiApp !is null)
                             duiApp.theme.reset(state.isDark ? ThemeMode.dark : ThemeMode.light);
-                        if (state.onThemeSync !is null)
+                        syncNeeded = true;
+                    }
+                    if (hasBackdrop)
+                    {
+                        state.backdrop.material = nextBackdrop;
+                        syncNeeded = true;
+                    }
+                    if (syncNeeded)
+                    {
+                        if (state.onBackdropSync !is null)
+                            state.onBackdropSync();
+                        else if (state.onThemeSync !is null)
                             state.onThemeSync();
                     }
                     notifyChanged();
@@ -859,6 +912,7 @@ private JSONValue stateToJson(const ref BuilderStateResponse s) @trusted
     m["canUndo"] = JSONValue(s.canUndo);
     m["canRedo"] = JSONValue(s.canRedo);
     m["themeMode"] = JSONValue(s.themeMode);
+    m["backdropMode"] = JSONValue(s.backdropMode);
     JSONValue[] narr;
     foreach (ref n; s.nodes)
     {

@@ -6,6 +6,7 @@ import dui_designer.builder_io : exportDocumentToString;
 import dui_designer.builder_model;
 import dui_designer.designer_splash : drawDuiDesignerSplashArtwork;
 import dui_designer.state;
+import std.algorithm : max;
 import std.conv : to;
 import std.format : format;
 import std.functional : toDelegate;
@@ -214,48 +215,43 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
 
     Widget actionBar = hintSurface(
         HStack(
-            StyledButton("Templates: Blank", ButtonVariant.plain, () @safe {
+            Label("Templates:", LabelStyle.caption),
+            StyledButton("Blank", ButtonVariant.plain, () @safe {
                 b.initWithTemplate("blank", true);
                 triggerRebuild();
-            }),
+            }).height(28).margin(0),
             StyledButton("Form", ButtonVariant.plain, () @safe {
                 b.initWithTemplate("settings_form", true);
                 triggerRebuild();
-            }),
+            }).height(28).margin(0),
             StyledButton("Dashboard", ButtonVariant.plain, () @safe {
                 b.initWithTemplate("dashboard", true);
                 triggerRebuild();
-            }),
+            }).height(28).margin(0),
             StyledButton("Splash", ButtonVariant.plain, () @safe {
                 b.initWithTemplate("splash", true);
                 triggerRebuild();
-            }),
-            Separator(true).height(20),
+            }).height(28).margin(0),
+            Separator(true).height(18),
             IconLabelButton(lucideFolderOpen(), "Open…", () @safe {
                 if (st.onRequestOpenFile !is null) st.onRequestOpenFile();
-            }, ButtonVariant.bordered).anchorId("builder.open"),
+            }, ButtonVariant.bordered).margin(0).anchorId("builder.open"),
             IconLabelButton(lucideSave(), "Save", () @safe {
                 if (st.onRequestSaveFile !is null) st.onRequestSaveFile();
-            }, ButtonVariant.accent).anchorId("builder.save"),
+            }, b.unsavedChangeCount > 0 ? ButtonVariant.accent : ButtonVariant.bordered).margin(0).anchorId("builder.save"),
             StyledButton("Export .d", ButtonVariant.bordered, () @safe {
                 if (st.onRequestExportD !is null) st.onRequestExportD();
-            }),
+            }).height(30).margin(0),
             VectorIconButton(lucideUndo2(), () @safe { b.undo(); triggerRebuild(); },
-                ButtonVariant.plain, !b.history.canUndo(), 28, 15, SurfaceRole.listRow, "Undo (Ctrl+Z)"),
+                ButtonVariant.plain, !b.history.canUndo(), 28, 15, SurfaceRole.listRow, "Undo (Ctrl+Z)").margin(0),
             VectorIconButton(lucideRedo2(), () @safe { b.redo(); triggerRebuild(); },
-                ButtonVariant.plain, !b.history.canRedo(), 28, 15, SurfaceRole.listRow, "Redo (Ctrl+Y)"),
+                ButtonVariant.plain, !b.history.canRedo(), 28, 15, SurfaceRole.listRow, "Redo (Ctrl+Y)").margin(0),
             Spacer(),
             unsavedBadge,
             b.silenceSavePrompt ? Badge("Prompt silenced", BadgeVariant.outline) : Container().width(0),
             ModeToggleSlider("builder-edit-preview", "Edit", lucideWrench(), "Preview", lucideMonitor(),
                 b.previewMode, (bool isPrev) @safe {
                     b.previewMode = isPrev;
-                    triggerRebuild();
-                }),
-            SegmentedButtonGroup("builder-stage-tab",
-                [SegmentItem("Canvas", lucideLayoutGrid(), true), SegmentItem("Code", lucideCode(), true)],
-                stageIdx.value, (size_t idx) @safe {
-                    b.stageTab = idx == 1 ? "code" : "canvas";
                     triggerRebuild();
                 })
         ).spacing(6).paddingXY(10, 6).flexWrap(FlexWrap.Wrap).width(Length.percent(100)).alignItems(AlignItems.Center),
@@ -298,8 +294,11 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
             Label("Target canvas: " ~ activeCanvas, LabelStyle.caption),
             SearchField(toolSearch, "Filter components…").width(Length.percent(100)),
             ScrollView(
-                VStack(catWidgets).spacing(4).paddingXY(0, 4).width(Length.percent(100)).alignItems(AlignItems.Stretch)
-            ).paddingXY(0, 0).margin(0).flexGrow(1).width(Length.percent(100)).clipContent(true)
+                HStack(
+                    VStack(catWidgets).spacing(4).padding(0).margin(0).flexGrow(1).minWidth(0).alignItems(AlignItems.Stretch),
+                    Container().width(12)
+                ).spacing(0).padding(0).margin(0).width(Length.percent(100)).alignItems(AlignItems.Stretch)
+            ).paddingXY(0, 4).margin(0).flexGrow(1).minHeight(0).width(Length.percent(100)).clipContent(true)
         ).spacing(8).paddingXY(8, 8).flexGrow(1).width(Length.percent(100)).alignItems(AlignItems.Stretch);
     }
     else
@@ -320,16 +319,19 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
         }
         TreeNode[] roots = [buildLayerNode(b.doc.rootId)];
         leftBody = ScrollView(
-            VStack(
-                TreeView(roots, b.selectedId,
-                    (string) @safe => true,
-                    (string) @safe {},
-                    (string id) @safe {
-                        b.selectedId = id;
-                        triggerRebuild();
-                    })
-            ).padding(8).width(Length.percent(100)).alignItems(AlignItems.Stretch)
-        ).flexGrow(1).width(Length.percent(100)).clipContent(true);
+            HStack(
+                VStack(
+                    TreeView(roots, b.selectedId,
+                        (string) @safe => true,
+                        (string) @safe {},
+                        (string id) @safe {
+                            b.selectedId = id;
+                            triggerRebuild();
+                        })
+                ).padding(8).flexGrow(1).minWidth(0).alignItems(AlignItems.Stretch),
+                Container().width(12)
+            ).spacing(0).width(Length.percent(100)).alignItems(AlignItems.Stretch)
+        ).flexGrow(1).minHeight(0).width(Length.percent(100)).clipContent(true);
     }
 
     auto leftPane = hintSurface(
@@ -377,44 +379,109 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
     }
     else
     {
-        Widget vpBar = HStack(
-            Label("Viewport:", LabelStyle.caption),
-            SegmentedButtonGroup("builder-vp",
-                [SegmentItem("Fluid"), SegmentItem("Desktop"), SegmentItem("Tablet"), SegmentItem("Phone")],
-                vpIdx.value, (size_t idx) @safe {
-                    final switch (idx)
-                    {
-                    case 0: b.viewport = "fluid"; break;
-                    case 1: b.viewport = "desktop"; break;
-                    case 2: b.viewport = "tablet"; break;
-                    case 3: b.viewport = "phone"; break;
-                    }
-                    triggerRebuild();
-                }),
-            Spacer(),
-            st.rpcEndpoint.length
-                ? Badge("RPC: " ~ st.rpcEndpoint, BadgeVariant.outline)
-                : Badge("RPC off", BadgeVariant.outline)
-        ).spacing(8).paddingXY(12, 6).width(Length.percent(100)).alignItems(AlignItems.Center);
+        static immutable BackdropMaterial[5] bdMats = [
+            BackdropMaterial.solid,
+            BackdropMaterial.mica,
+            BackdropMaterial.micaAlt,
+            BackdropMaterial.acrylic,
+            BackdropMaterial.glass,
+        ];
+        size_t bdIdx = 0;
+        foreach (i, m; bdMats)
+            if (st.backdrop.material == m)
+                bdIdx = i;
+
+        const bool glassPreview = st.backdrop.material != BackdropMaterial.solid;
+        Widget vpBar = VStack(
+            HStack(
+                HStack(
+                    Label("Viewport:", LabelStyle.caption),
+                    SegmentedButtonGroup("builder-vp",
+                        [SegmentItem("Fluid"), SegmentItem("Desktop"), SegmentItem("Tablet"), SegmentItem("Phone")],
+                        vpIdx.value, (size_t idx) @safe {
+                            final switch (idx)
+                            {
+                            case 0: b.viewport = "fluid"; break;
+                            case 1: b.viewport = "desktop"; break;
+                            case 2: b.viewport = "tablet"; break;
+                            case 3: b.viewport = "phone"; break;
+                            }
+                            triggerRebuild();
+                        })
+                ).spacing(6).alignItems(AlignItems.Center),
+                Spacer(),
+                SegmentedButtonGroup("builder-stage-tab",
+                    [SegmentItem("Canvas", lucideLayoutGrid(), true), SegmentItem("Code", lucideCode(), true)],
+                    stageIdx.value, (size_t idx) @safe {
+                        b.stageTab = idx == 1 ? "code" : "canvas";
+                        triggerRebuild();
+                    })
+            ).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center),
+            HStack(
+                HStack(
+                    Label("Backdrop:", LabelStyle.caption),
+                    SegmentedButtonGroup("builder-backdrop",
+                        [SegmentItem("Solid"), SegmentItem("Mica"), SegmentItem("Mica Alt"), SegmentItem("Acrylic"), SegmentItem("Glass")],
+                        bdIdx, (size_t idx) @safe {
+                            if (idx < bdMats.length)
+                            {
+                                st.backdrop.material = bdMats[idx];
+                                st.persistConfig();
+                                if (st.onBackdropSync !is null) st.onBackdropSync();
+                                triggerRebuild();
+                            }
+                        })
+                ).spacing(6).alignItems(AlignItems.Center),
+                StyledButton(glassPreview ? (st.stageSimulatedWallpaper ? "Wallpaper: On" : "Wallpaper: Off") : "Wallpaper (Glass/Mica)",
+                    st.stageSimulatedWallpaper && glassPreview ? ButtonVariant.secondary : ButtonVariant.bordered,
+                    () @safe {
+                        st.stageSimulatedWallpaper = !st.stageSimulatedWallpaper;
+                        triggerRebuild();
+                    }, !glassPreview).height(28).margin(0),
+                Spacer()
+            ).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center)
+        ).spacing(6).paddingXY(12, 8).width(Length.percent(100)).alignItems(AlignItems.Stretch);
 
         auto stageRoot = renderBuilderNode(st, b.doc.rootId, &triggerRebuild);
         const vpW = viewportTargetWidth(b.viewport);
-        auto framedStage = vpW > 0
-            ? hintSurface(VStack(stageRoot).width(vpW).alignItems(AlignItems.Stretch), SurfaceRole.window, true, 8f)
+        Widget framedStage = glassPreview
+            ? GlassSurface([stageRoot], st.backdrop.inAppGlass, 10f, 0.78f, 0.48f)
             : hintSurface(VStack(stageRoot).width(Length.percent(100)).alignItems(AlignItems.Stretch), SurfaceRole.window, true, 8f);
+        if (vpW > 0)
+            framedStage = VStack(framedStage).width(vpW).alignItems(AlignItems.Stretch);
+        else
+            framedStage = VStack(framedStage).width(Length.percent(100)).alignItems(AlignItems.Stretch);
+
+        Widget stageInner = VStack(framedStage).padding(16).width(Length.percent(100))
+            .alignItems(vpW > 0 ? AlignItems.Center : AlignItems.Stretch);
+        if (glassPreview && st.stageSimulatedWallpaper)
+        {
+            stageInner = hintCustomPaint(stageInner, (ref DisplayList list, const ref ThemeTokens tokens,
+                float x, float y, float w, float h) @safe
+            {
+                const bg = tokens.colors.windowBackground;
+                const bool dark = (0.299f * bg.r + 0.587f * bg.g + 0.114f * bg.b) < 128.0f;
+                list.fillGradientRoundedRect(x, y, w, h, 10f,
+                    dark ? ColorRgba.rgb(28, 44, 82) : ColorRgba.rgb(186, 212, 250),
+                    dark ? ColorRgba.rgb(74, 34, 84) : ColorRgba.rgb(236, 198, 232),
+                    135f);
+                list.fillCircle(x + w * 0.25f, y + h * 0.3f, 90f,
+                    dark ? ColorRgba(34, 152, 162, 110) : ColorRgba(255, 230, 148, 160));
+                list.fillCircle(x + w * 0.78f, y + h * 0.7f, 110f,
+                    dark ? ColorRgba(184, 72, 126, 100) : ColorRgba(148, 214, 218, 150));
+            });
+        }
+        auto stagePad = VStack(stageInner).padding(12).width(Length.percent(100)).alignItems(AlignItems.Stretch);
 
         centerPane = VStack(
             vpBar,
-            Separator(false),
-            ScrollView(
-                VStack(framedStage).padding(16).width(Length.percent(100))
-                    .alignItems(vpW > 0 ? AlignItems.Center : AlignItems.Stretch)
-            ).flexGrow(1).width(Length.percent(100)).clipContent(true).middleClickScroll(true)
+            FlushSeparator(false),
+            ScrollView(stagePad).flexGrow(1).minHeight(0).width(Length.percent(100)).clipContent(true).middleClickScroll(true)
         ).spacing(0).flexGrow(1).height(Length.percent(100)).alignItems(AlignItems.Stretch);
     }
 
     // --- Right Pane: Contextual Inspector ---
-    auto rightPane = buildInspectorPane(st, &triggerRebuild);
+    auto rightPane = buildInspectorPane(st, &triggerRebuild, rightW.value);
 
     // --- Save Prompt Modal (> 6 unsaved edits on new app) ---
     static State!bool promptOpenState = State!bool(false);
@@ -446,7 +513,7 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
 
     Widget[] rootKids = [
         actionBar,
-        Separator(false),
+        FlushSeparator(false),
         threePane,
     ];
     auto mainView = VStack(rootKids).spacing(0).flexGrow(1).width(Length.percent(100)).alignItems(AlignItems.Stretch);
@@ -636,7 +703,7 @@ private Widget renderBuilderNode(DesignerAppState st, string id, void delegate()
     return wrapped;
 }
 
-private Widget buildInspectorPane(DesignerAppState st, void delegate() @safe triggerRebuild) @trusted
+private Widget buildInspectorPane(DesignerAppState st, void delegate() @safe triggerRebuild, float paneWidth = 264f) @trusted
 {
     auto b = &st.builder;
     auto nodePtr = b.selectedId in b.doc.nodes;
@@ -709,17 +776,45 @@ private Widget buildInspectorPane(DesignerAppState st, void delegate() @safe tri
                 break;
 
             case PropKind.enumChoice:
-                Widget[] opts;
-                foreach (ev; prop.enumValues)
+                if (prop.enumValues.length >= 2 && prop.enumValues.length <= 4)
                 {
-                    const choice = ev;
-                    opts ~= StyledButton(choice, choice == curVal ? ButtonVariant.accent : ButtonVariant.plain,
-                        () @safe {
-                            b.updateProp(nodeId, key, choice);
-                            triggerRebuild();
-                        });
+                    SegmentItem[] segItems;
+                    size_t activeSeg = 0;
+                    foreach (i, ev; prop.enumValues)
+                    {
+                        segItems ~= SegmentItem(ev);
+                        if (ev == curVal)
+                            activeSeg = i;
+                    }
+                    SegmentedGroupStyle segStyle;
+                    segStyle.uniformWidth = false;
+                    segStyle.itemPaddingX = 7f;
+                    segStyle.fontSize = 12f;
+                    segStyle.maxWidth = max(180f, paneWidth - 24f);
+                    const enumVals = prop.enumValues.dup;
+                    fields ~= SegmentedButtonGroup("insp-enum-" ~ key, segItems, activeSeg,
+                        (size_t idx) @safe {
+                            if (idx < enumVals.length)
+                            {
+                                b.updateProp(nodeId, key, enumVals[idx]);
+                                triggerRebuild();
+                            }
+                        }, segStyle);
                 }
-                fields ~= HStack(opts).spacing(4).flexWrap(FlexWrap.Wrap).width(Length.percent(100));
+                else
+                {
+                    Widget[] opts;
+                    foreach (ev; prop.enumValues)
+                    {
+                        const choice = ev;
+                        opts ~= StyledButton(choice, choice == curVal ? ButtonVariant.accent : ButtonVariant.plain,
+                            () @safe {
+                                b.updateProp(nodeId, key, choice);
+                                triggerRebuild();
+                            });
+                    }
+                    fields ~= HStack(opts).spacing(4).flexWrap(FlexWrap.Wrap).width(Length.percent(100));
+                }
                 break;
             }
         }
@@ -779,7 +874,7 @@ private Widget buildInspectorPane(DesignerAppState st, void delegate() @safe tri
     return hintSurface(
         ScrollView(
             VStack(fields).spacing(6).padding(12).width(Length.percent(100)).alignItems(AlignItems.Stretch)
-        ).flexGrow(1).width(Length.percent(100)).height(Length.percent(100)).clipContent(true),
+        ).flexGrow(1).minHeight(0).width(Length.percent(100)).height(Length.percent(100)).clipContent(true),
         SurfaceRole.sidebar
     );
 }

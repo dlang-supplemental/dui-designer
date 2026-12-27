@@ -56,6 +56,7 @@ message BuilderStateResponse {
   bool can_undo = 14;
   bool can_redo = 15;
   string theme_mode = 16;       // "light" | "dark"
+  string backdrop_mode = 17;    // "solid" | "mica" | "mica-alt" | "acrylic" | "glass"
 }
 
 message PaletteResponse {
@@ -100,6 +101,7 @@ message SetEditorModeRequest {
   string stage_tab = 3;         // optional: "canvas" | "code"
   string viewport = 4;          // optional: "fluid" | "desktop" | "tablet" | "phone"
   string theme_mode = 5;        // optional: "light" | "dark"
+  string backdrop_mode = 6;     // optional: "solid" | "mica" | "mica-alt" | "acrylic" | "glass"
 }
 
 message LoadDocumentRequest {

@@ -288,6 +288,7 @@ private int runDumpShots(string outDir) @trusted
     st.bindAll(app);
     app.init((ref UiBuilder ui) @safe => buildDesignerRoot(app, st), new SoftwareBackend(1280, 820));
 
+    bool ok = true;
     void shoot(string name, bool dark) @trusted
     {
         st.isDark = dark;
@@ -298,7 +299,10 @@ private int runDumpShots(string outDir) @trusted
             if (renderOffscreenPng(app, 1280, 820, path))
                 writeln("wrote ", path);
             else
+            {
                 stderr.writeln("failed ", path);
+                ok = false;
+            }
         }
         else
         {
@@ -319,23 +323,21 @@ private int runDumpShots(string outDir) @trusted
 
     st.view = DesignerView.builder;
     st.builder.initWithTemplate("settings_form", true);
+    st.backdrop.material = BackdropMaterial.solid;
     shoot("01-designer-edit", false);
     shoot("01-designer-edit", true);
 
-    st.builder.initWithTemplate("splash", true);
-    if (auto p = "node-3" in st.builder.doc.nodes)
-        p.props["animated"] = "false";
-    shoot("02-designer-splash", false);
-    shoot("02-designer-splash", true);
-
-    st.demoVersionMenuOpen = true;
-    shoot("03-designer-demo-versions", true);
-    st.demoVersionMenuOpen = false;
+    st.backdrop.material = BackdropMaterial.glass;
+    st.stageSimulatedWallpaper = true;
+    shoot("02-designer-glass-wallpaper", false);
+    shoot("02-designer-glass-wallpaper", true);
+    st.backdrop.material = BackdropMaterial.solid;
 
     st.view = DesignerView.settings;
     st.settingsShell.selectCategory("rendering");
-    shoot("04-designer-settings", false);
-    return 0;
+    shoot("03-designer-settings", false);
+    shoot("03-designer-settings", true);
+    return ok ? 0 : 1;
 }
 
 int main(string[] args)
@@ -358,8 +360,9 @@ int main(string[] args)
     bool selfTest;
     string dumpShotsDir;
 
-    foreach (a; args[1 .. $])
+    for (size_t i = 1; i < args.length; i++)
     {
+        const a = args[i];
         if (a == "--version" || a == "-V")
         {
             writeln("dui-designer ", designerVersion, " (dui ", duiVersion, ", dew ", dewVersion, ")");
@@ -389,6 +392,8 @@ int main(string[] args)
             rpcUri = a[6 .. $].strip;
         else if (a.startsWith("--dump-shots="))
             dumpShotsDir = a[13 .. $].strip;
+        else if (a == "--dump-shots" && i + 1 < args.length)
+            dumpShotsDir = args[++i].strip;
         else
         {
             stderr.writeln("Unknown argument: ", a);
@@ -485,8 +490,10 @@ int main(string[] args)
     static if (useWin32Host)
     {
         auto host = new Win32DesignerHost(&app);
+        host.activeBackdrop = st.backdrop;
         rpcSvc.uiMarshal = &host.marshalSync;
-        st.onThemeSync = () @trusted { host.syncThemeChrome(); st.persistConfig(); };
+        st.onThemeSync = () @trusted { host.syncBackdrop(st.backdrop, st.isDark); st.persistConfig(); };
+        st.onBackdropSync = () @trusted { host.syncBackdrop(st.backdrop, st.isDark); st.persistConfig(); };
         st.onRequestRebuild = () @trusted { app.requestRebuild(); host.invalidate(); };
         st.onOpenDemo = (string section, string anchor) @trusted {
             auto target = st.activeDemoTarget();

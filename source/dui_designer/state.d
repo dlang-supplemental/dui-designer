@@ -72,6 +72,8 @@ struct DesignerConfig
     bool autoCheckUpdates = true;
     bool verboseLogging = false;
     string lastThemeMode = "";
+    string backdropMaterial = "solid";
+    bool inAppGlass = true;
 }
 
 string designerConfigDir() @safe
@@ -128,6 +130,12 @@ DesignerConfig loadDesignerConfig() @trusted
             if (auto v = "lastThemeMode" in j.object)
                 if (v.type == JSONType.string)
                     cfg.lastThemeMode = v.str;
+            if (auto v = "backdropMaterial" in j.object)
+                if (v.type == JSONType.string)
+                    cfg.backdropMaterial = v.str;
+            if (auto v = "inAppGlass" in j.object)
+                if (v.type == JSONType.true_ || v.type == JSONType.false_)
+                    cfg.inAppGlass = v.boolean;
         }
     }
     catch (Exception)
@@ -150,6 +158,8 @@ void saveDesignerConfig(const ref DesignerConfig cfg) @trusted
         jm["autoCheckUpdates"] = JSONValue(cfg.autoCheckUpdates);
         jm["verboseLogging"] = JSONValue(cfg.verboseLogging);
         jm["lastThemeMode"] = JSONValue(cfg.lastThemeMode);
+        jm["backdropMaterial"] = JSONValue(cfg.backdropMaterial);
+        jm["inAppGlass"] = JSONValue(cfg.inAppGlass);
         write(p, JSONValue(jm).toPrettyString() ~ "\n");
     }
     catch (Exception)
@@ -164,6 +174,8 @@ final class DesignerAppState
     DeepLinkController deepLink;
     SettingsShellState settingsShell;
     RenderPolicy renderPolicy;
+    BackdropSettings backdrop;
+    bool stageSimulatedWallpaper = true;
     BuilderState builder;
     DesignerConfig config;
     State!bool autoCheckUpdates = State!bool(true);
@@ -195,6 +207,7 @@ final class DesignerAppState
     void delegate(string section, string anchor) @trusted onOpenDemo;
     void delegate() @trusted onVerboseChanged;
     void delegate() @trusted onThemeSync;
+    void delegate() @trusted onBackdropSync;
     void delegate() @trusted onRequestRebuild;
     void delegate() @trusted onShowWhatsNew;
 
@@ -208,6 +221,8 @@ final class DesignerAppState
             autoCheckUpdates = config.autoCheckUpdates;
             verboseLogging = config.verboseLogging;
             showWhatsNewAfterUpdate = config.showWhatsNewAfterUpdate;
+            backdrop.material = parseBackdropMaterial(config.backdropMaterial, BackdropMaterial.solid);
+            backdrop.inAppGlass = config.inAppGlass;
             const curVer = activeChangelogVersion();
             if (config.lastSeenChangelogVersion.length
                 && config.lastSeenChangelogVersion != curVer
@@ -281,6 +296,8 @@ final class DesignerAppState
         config.verboseLogging = verboseLogging.value;
         config.showWhatsNewAfterUpdate = showWhatsNewAfterUpdate.value;
         config.lastThemeMode = isDark ? "dark" : "light";
+        config.backdropMaterial = backdropMaterialId(backdrop.material);
+        config.inAppGlass = backdrop.inAppGlass;
         saveDesignerConfig(config);
     }
 }

@@ -43,7 +43,7 @@ Widget buildWhatsNewCards(DesignerAppState st) @trusted
 private Widget buildSettingsView(ref DuiApp app, DesignerAppState st) @trusted
 {
     static immutable SettingsCategorySpec[] cats = [
-        SettingsCategorySpec("rendering", "Rendering", "Font smoothing & 2D vector anti-aliasing.", null, "Filter rendering…"),
+        SettingsCategorySpec("rendering", "Rendering & Backdrop", "Font smoothing, vector AA & window glass.", null, "Filter rendering…"),
         SettingsCategorySpec("whats-new", "What's new", "Highlights and release notes for DUI Designer.", null, "Filter highlights…"),
         SettingsCategorySpec("updates", "Updates & Diagnostics", "Version, updates, debug info, and rotating logs.", null, "Filter diagnostics…"),
     ];
@@ -57,11 +57,14 @@ private Widget buildSettingsView(ref DuiApp app, DesignerAppState st) @trusted
     {
     case "whats-new":
         body = VStack(
-            SwitchControl(st.showWhatsNewAfterUpdate, "Show What's new automatically after an update"),
-            StyledButton("Open What's new window", ButtonVariant.bordered, () @safe {
-                if (st.onShowWhatsNew !is null)
-                    st.onShowWhatsNew();
-            }),
+            HStack(
+                SwitchControl(st.showWhatsNewAfterUpdate, "Show What's new automatically after an update"),
+                Spacer(),
+                StyledButton("Open What's new window", ButtonVariant.bordered, () @safe {
+                    if (st.onShowWhatsNew !is null)
+                        st.onShowWhatsNew();
+                })
+            ).spacing(12).width(Length.percent(100)).alignItems(AlignItems.Center),
             buildWhatsNewCards(st)
         ).spacing(12).width(Length.percent(100)).alignItems(AlignItems.Stretch);
         break;
@@ -79,17 +82,25 @@ private Widget buildSettingsView(ref DuiApp app, DesignerAppState st) @trusted
         body = UpdatesDiagnosticsSection(st.updatesModel, acts, st.autoCheckUpdates, st.verboseLogging, &st.deepLink);
         break;
     default:
-        body = RenderingSettingsCard(st.renderPolicy, (RenderPolicy next) @safe {
-            st.renderPolicy = next;
-            app.dew.renderPolicy = next;
-            if (st.onRequestRebuild !is null) st.onRequestRebuild();
-        }, &st.deepLink, "settings.rendering", 720f);
+        body = VStack(
+            RenderingSettingsCard(st.renderPolicy, (RenderPolicy next) @safe {
+                st.renderPolicy = next;
+                app.dew.renderPolicy = next;
+                if (st.onRequestRebuild !is null) st.onRequestRebuild();
+            }, &st.deepLink, "settings.rendering", 720f),
+            BackdropSettingsCard(st.backdrop, (BackdropSettings next) @safe {
+                st.backdrop = next;
+                st.persistConfig();
+                if (st.onBackdropSync !is null) st.onBackdropSync();
+                if (st.onRequestRebuild !is null) st.onRequestRebuild();
+            }, null, 720f)
+        ).spacing(12).width(Length.percent(100)).alignItems(AlignItems.Stretch);
         break;
     }
 
     SettingsChromeActions chrome;
     chrome.title = "Settings";
-    chrome.appBadge = "DUI Designer " ~ designerVersion;
+    chrome.appBadge = "";
     chrome.onBack = () @safe {
         st.view = DesignerView.builder;
         if (st.onRequestRebuild !is null) st.onRequestRebuild();
@@ -123,22 +134,22 @@ Widget buildDesignerRoot(ref DuiApp app, DesignerAppState st) @trusted
         IconLabelButton(lucideLayoutGrid(), "DUI Demo", () @safe {
             if (st.onOpenDemo !is null)
                 st.onOpenDemo("overview", "");
-        }, ButtonVariant.bordered).anchorId("top.open_demo"),
-        StyledButton(demoVerLabel, ButtonVariant.plain, () @safe {
+        }, ButtonVariant.bordered).margin(0).anchorId("top.open_demo"),
+        StyledButton(demoVerLabel, ButtonVariant.bordered, () @safe {
             st.demoVersionMenuOpen = !st.demoVersionMenuOpen.value;
             rebuild();
-        }).anchorId("top.demo_versions"),
+        }).height(30).margin(0).anchorId("top.demo_versions"),
         Separator(true).height(20),
         ThemeToggleButton(st.isDark, () @safe {
             st.isDark = !st.isDark;
             app.theme.setMode(st.isDark ? ThemeMode.dark : ThemeMode.light);
             if (st.onThemeSync !is null) st.onThemeSync();
             rebuild();
-        }).anchorId("top.theme_toggle"),
+        }).margin(0).anchorId("top.theme_toggle"),
         VectorIconButton(lucideSettings(), () @safe {
             st.view = (st.view == DesignerView.settings) ? DesignerView.builder : DesignerView.settings;
             rebuild();
-        }, ButtonVariant.plain, false, 30, 16, SurfaceRole.listRow, "Settings").anchorId("top.settings"),
+        }, ButtonVariant.plain, false, 30, 16, SurfaceRole.listRow, "Settings").margin(0).anchorId("top.settings"),
     ];
 
     auto topBar = hintSurface(
@@ -173,9 +184,9 @@ Widget buildDesignerRoot(ref DuiApp app, DesignerAppState st) @trusted
 
     auto frame = VStack(
         topBar,
-        Separator(false),
+        FlushSeparator(false),
         body,
-        Separator(false),
+        FlushSeparator(false),
         statusBar
     ).spacing(0).width(Length.percent(100)).height(Length.percent(100)).alignItems(AlignItems.Stretch);
 
