@@ -11,6 +11,7 @@ import dew;
 import dui;
 import dui.window.backdrop : BackdropMaterial, BackdropSettings, detectHostBackdropCapabilities,
     isTranslucentBackdrop, resolveBackdropTokens, resolveEffectiveBackdrop;
+import dui.window.color_profile : DisplayColorProfile, monitorHandleForWindow, probeWindowDisplayColorProfile;
 import dui.window.busy_overlay : beginBusyOverlay, endBusyOverlay;
 import dui.window.font_defaults : resolveDuiDefaultFontFamily;
 import dui.window.frame_chrome : applyWindowBackdrop;
@@ -103,10 +104,13 @@ final class Win32DesignerHost
     DuiWin32DibBackend gdi;
     Win32FramePacer pacer;
     BackdropSettings activeBackdrop;
+    DisplayColorProfile displayProfile;
+    void* lastMonitor;
     float scale = 1.0f;
     bool buttonHeld;
     void delegate() @trusted[] postQueue;
 
+    void delegate(DisplayColorProfile) @trusted onDisplayProfileChanged;
     void delegate() @trusted onSaveShortcut;
     void delegate() @trusted onUndoShortcut;
     void delegate() @trusted onRedoShortcut;
@@ -161,12 +165,28 @@ final class Win32DesignerHost
         app.dew.syncFromFramebuffer(pw, ph, ScaleFactor.uniform(scale));
         app.dew.backend = gdi;
 
+        syncDisplayProfile(true);
         syncBackdrop(activeBackdrop, app.theme.mode == ThemeMode.dark);
         pacer.attach(cast(void*) hwnd);
         ShowWindow(hwnd, SW_SHOWNORMAL);
         UpdateWindow(hwnd);
         pacer.setActive(app.hasActiveAnimations());
         return true;
+    }
+
+    void syncDisplayProfile(bool forceRefresh = false) @trusted nothrow
+    {
+        if (hwnd is null)
+            return;
+        lastMonitor = monitorHandleForWindow(cast(void*) hwnd);
+        displayProfile = probeWindowDisplayColorProfile(cast(void*) hwnd, forceRefresh);
+        if (gdi !is null)
+            gdi.displayProfile = displayProfile;
+        if (onDisplayProfileChanged !is null)
+        {
+            try onDisplayProfileChanged(displayProfile);
+            catch (Exception) {}
+        }
     }
 
     void syncBackdrop(BackdropSettings bs, bool isDark) @trusted nothrow
@@ -405,6 +425,22 @@ final class Win32DesignerHost
             if (wp != 0)
                 syncBackdrop(activeBackdrop, app.theme.mode == ThemeMode.dark);
             break;
+        case WM_DISPLAYCHANGE:
+            syncDisplayProfile(true);
+            app.requestRebuild();
+            invalidate();
+            break;
+        case WM_WINDOWPOSCHANGED:
+            {
+                auto curMon = monitorHandleForWindow(cast(void*) hwnd);
+                if (curMon !is null && curMon != lastMonitor)
+                {
+                    syncDisplayProfile(false);
+                    app.requestRebuild();
+                    invalidate();
+                }
+            }
+            break;
         case WM_SETTINGCHANGE:
             {
                 const bool prevRM = app.anims.reducedMotion;
@@ -416,6 +452,7 @@ final class Win32DesignerHost
                     app.requestRebuild();
                 }
                 detectHostBackdropCapabilities(true);
+                syncDisplayProfile(true);
                 syncBackdrop(activeBackdrop, app.theme.mode == ThemeMode.dark);
                 invalidate();
             }

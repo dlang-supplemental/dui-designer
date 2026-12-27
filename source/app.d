@@ -333,6 +333,7 @@ private int runDumpShots(string outDir) @trusted
     shoot("02-designer-glass-wallpaper", true);
     st.backdrop.material = BackdropMaterial.solid;
 
+    st.displayProfile = probeWindowDisplayColorProfile(null, true);
     st.view = DesignerView.settings;
     st.settingsShell.selectCategory("rendering");
     shoot("03-designer-settings", false);
@@ -458,6 +459,7 @@ int main(string[] args)
 
     updateLaunchSplash(0.35f, "Building studio UI…");
     app.init((ref UiBuilder ui) @safe => buildDesignerRoot(app, st));
+    app.dew.renderPolicy = st.renderPolicy;
     app.theme.reset(st.isDark ? ThemeMode.dark : ThemeMode.light);
 
     auto rpcSvc = new BuilderRpcService(st, &app);
@@ -491,6 +493,9 @@ int main(string[] args)
     {
         auto host = new Win32DesignerHost(&app);
         host.activeBackdrop = st.backdrop;
+        host.onDisplayProfileChanged = (DisplayColorProfile p) @trusted {
+            st.displayProfile = p;
+        };
         rpcSvc.uiMarshal = &host.marshalSync;
         st.onThemeSync = () @trusted { host.syncBackdrop(st.backdrop, st.isDark); st.persistConfig(); };
         st.onBackdropSync = () @trusted { host.syncBackdrop(st.backdrop, st.isDark); st.persistConfig(); };

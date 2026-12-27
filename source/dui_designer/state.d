@@ -74,6 +74,11 @@ struct DesignerConfig
     string lastThemeMode = "";
     string backdropMaterial = "solid";
     bool inAppGlass = true;
+    string colorManagementMode = "auto";
+    string appColorSpace = "srgb";
+    string targetSpaceOverride = "srgb";
+    string gamutMapping = "oklch-css4";
+    bool softProofOutOfGamut = false;
 }
 
 string designerConfigDir() @safe
@@ -136,6 +141,21 @@ DesignerConfig loadDesignerConfig() @trusted
             if (auto v = "inAppGlass" in j.object)
                 if (v.type == JSONType.true_ || v.type == JSONType.false_)
                     cfg.inAppGlass = v.boolean;
+            if (auto v = "colorManagementMode" in j.object)
+                if (v.type == JSONType.string)
+                    cfg.colorManagementMode = v.str;
+            if (auto v = "appColorSpace" in j.object)
+                if (v.type == JSONType.string)
+                    cfg.appColorSpace = v.str;
+            if (auto v = "targetSpaceOverride" in j.object)
+                if (v.type == JSONType.string)
+                    cfg.targetSpaceOverride = v.str;
+            if (auto v = "gamutMapping" in j.object)
+                if (v.type == JSONType.string)
+                    cfg.gamutMapping = v.str;
+            if (auto v = "softProofOutOfGamut" in j.object)
+                if (v.type == JSONType.true_ || v.type == JSONType.false_)
+                    cfg.softProofOutOfGamut = v.boolean;
         }
     }
     catch (Exception)
@@ -160,6 +180,11 @@ void saveDesignerConfig(const ref DesignerConfig cfg) @trusted
         jm["lastThemeMode"] = JSONValue(cfg.lastThemeMode);
         jm["backdropMaterial"] = JSONValue(cfg.backdropMaterial);
         jm["inAppGlass"] = JSONValue(cfg.inAppGlass);
+        jm["colorManagementMode"] = JSONValue(cfg.colorManagementMode);
+        jm["appColorSpace"] = JSONValue(cfg.appColorSpace);
+        jm["targetSpaceOverride"] = JSONValue(cfg.targetSpaceOverride);
+        jm["gamutMapping"] = JSONValue(cfg.gamutMapping);
+        jm["softProofOutOfGamut"] = JSONValue(cfg.softProofOutOfGamut);
         write(p, JSONValue(jm).toPrettyString() ~ "\n");
     }
     catch (Exception)
@@ -175,6 +200,7 @@ final class DesignerAppState
     SettingsShellState settingsShell;
     RenderPolicy renderPolicy;
     BackdropSettings backdrop;
+    DisplayColorProfile displayProfile;
     bool stageSimulatedWallpaper = true;
     BuilderState builder;
     DesignerConfig config;
@@ -223,6 +249,11 @@ final class DesignerAppState
             showWhatsNewAfterUpdate = config.showWhatsNewAfterUpdate;
             backdrop.material = parseBackdropMaterial(config.backdropMaterial, BackdropMaterial.solid);
             backdrop.inAppGlass = config.inAppGlass;
+            renderPolicy.color.mode = parseColorManagementMode(config.colorManagementMode);
+            renderPolicy.color.appSourceSpace = parseColorSpace(config.appColorSpace);
+            renderPolicy.color.targetSpaceOverride = parseColorSpace(config.targetSpaceOverride);
+            renderPolicy.color.gamutMapping = parseGamutMapping(config.gamutMapping);
+            renderPolicy.color.softProofOutOfGamutWarning = config.softProofOutOfGamut;
             const curVer = activeChangelogVersion();
             if (config.lastSeenChangelogVersion.length
                 && config.lastSeenChangelogVersion != curVer
@@ -298,6 +329,11 @@ final class DesignerAppState
         config.lastThemeMode = isDark ? "dark" : "light";
         config.backdropMaterial = backdropMaterialId(backdrop.material);
         config.inAppGlass = backdrop.inAppGlass;
+        config.colorManagementMode = colorManagementModeId(renderPolicy.color.mode);
+        config.appColorSpace = colorSpaceId(renderPolicy.color.appSourceSpace);
+        config.targetSpaceOverride = colorSpaceId(renderPolicy.color.targetSpaceOverride);
+        config.gamutMapping = gamutMappingId(renderPolicy.color.gamutMapping);
+        config.softProofOutOfGamut = renderPolicy.color.softProofOutOfGamutWarning;
         saveDesignerConfig(config);
     }
 }

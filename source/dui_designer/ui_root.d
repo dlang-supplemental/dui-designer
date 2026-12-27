@@ -43,7 +43,7 @@ Widget buildWhatsNewCards(DesignerAppState st) @trusted
 private Widget buildSettingsView(ref DuiApp app, DesignerAppState st) @trusted
 {
     static immutable SettingsCategorySpec[] cats = [
-        SettingsCategorySpec("rendering", "Rendering & Backdrop", "Font smoothing, vector AA & window glass.", null, "Filter rendering…"),
+        SettingsCategorySpec("rendering", "Rendering & Color", "Font smoothing, vector AA, color management & glass.", null, "Filter rendering…"),
         SettingsCategorySpec("whats-new", "What's new", "Highlights and release notes for DUI Designer.", null, "Filter highlights…"),
         SettingsCategorySpec("updates", "Updates & Diagnostics", "Version, updates, debug info, and rotating logs.", null, "Filter diagnostics…"),
     ];
@@ -88,6 +88,12 @@ private Widget buildSettingsView(ref DuiApp app, DesignerAppState st) @trusted
                 app.dew.renderPolicy = next;
                 if (st.onRequestRebuild !is null) st.onRequestRebuild();
             }, &st.deepLink, "settings.rendering", 720f),
+            ColorManagementSettingsCard(st.renderPolicy.color, st.displayProfile, (ColorManagementPolicy next) @safe {
+                st.renderPolicy.color = next;
+                app.dew.renderPolicy = st.renderPolicy;
+                st.persistConfig();
+                if (st.onRequestRebuild !is null) st.onRequestRebuild();
+            }, &st.deepLink, "settings.color", 720f),
             BackdropSettingsCard(st.backdrop, (BackdropSettings next) @safe {
                 st.backdrop = next;
                 st.persistConfig();

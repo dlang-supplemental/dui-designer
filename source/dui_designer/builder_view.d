@@ -410,6 +410,48 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
                         })
                 ).spacing(6).alignItems(AlignItems.Center),
                 Spacer(),
+                () @trusted {
+                    string proofLbl = "Proof: Auto";
+                    bool proofActive = false;
+                    if (st.renderPolicy.color.softProofOutOfGamutWarning)
+                    {
+                        proofLbl = "Proof: OOG";
+                        proofActive = true;
+                    }
+                    else if (st.renderPolicy.color.mode == ColorManagementMode.forceTargetSpace)
+                    {
+                        proofLbl = st.renderPolicy.color.targetSpaceOverride == ColorSpace.displayP3
+                            ? "Proof: P3" : "Proof: sRGB";
+                        proofActive = true;
+                    }
+                    return StyledButton(proofLbl,
+                        proofActive ? ButtonVariant.secondary : ButtonVariant.bordered,
+                        () @safe {
+                            auto c = &st.renderPolicy.color;
+                            if (!c.softProofOutOfGamutWarning && c.mode != ColorManagementMode.forceTargetSpace)
+                            {
+                                c.mode = ColorManagementMode.forceTargetSpace;
+                                c.targetSpaceOverride = ColorSpace.srgb;
+                                c.softProofOutOfGamutWarning = false;
+                            }
+                            else if (!c.softProofOutOfGamutWarning && c.targetSpaceOverride == ColorSpace.srgb)
+                            {
+                                c.targetSpaceOverride = ColorSpace.displayP3;
+                            }
+                            else if (!c.softProofOutOfGamutWarning)
+                            {
+                                c.softProofOutOfGamutWarning = true;
+                            }
+                            else
+                            {
+                                c.mode = ColorManagementMode.autoManaged;
+                                c.softProofOutOfGamutWarning = false;
+                            }
+                            app.dew.renderPolicy = st.renderPolicy;
+                            st.persistConfig();
+                            triggerRebuild();
+                        }).height(28).margin(0);
+                }(),
                 SegmentedButtonGroup("builder-stage-tab",
                     [SegmentItem("Canvas", lucideLayoutGrid(), true), SegmentItem("Code", lucideCode(), true)],
                     stageIdx.value, (size_t idx) @safe {
@@ -439,7 +481,7 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
                         triggerRebuild();
                     }, !glassPreview).height(28).margin(0),
                 Spacer()
-            ).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center)
+            ).spacing(6).width(Length.percent(100)).alignItems(AlignItems.Center)
         ).spacing(6).paddingXY(12, 8).width(Length.percent(100)).alignItems(AlignItems.Stretch);
 
         auto stageRoot = renderBuilderNode(st, b.doc.rootId, &triggerRebuild);
@@ -662,6 +704,13 @@ private Widget renderBuilderNode(DesignerAppState st, string id, void delegate()
         inner = Label(p.displayName);
         break;
     }
+
+    const csStr = p.prop("colorSpace", "inherit");
+    if (csStr != "inherit")
+        inner = inner.colorSpace(parseColorSpace(csStr, ColorSpace.inherit));
+    const gmStr = p.prop("gamutMapping", "inherit");
+    if (gmStr != "inherit")
+        inner = inner.gamutMapping(parseGamutMapping(gmStr, GamutMapping.inherit));
 
     if (b.previewMode)
         return inner;
