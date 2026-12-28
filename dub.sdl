@@ -12,8 +12,8 @@ importPaths "source"
 stringImportPaths "." "assets/icons"
 copyFiles "assets/icons/dui-designer.ico"
 
-dependency "dui" version="~>0.7.3"
-dependency "dew" version="~>0.1.25"
+dependency "dui" version="~>0.8.4"
+dependency "dew" version="~>0.1.27"
 dependency "protorpc" version="~>0.1.1"
 dependency "tgc" version="~>0.2.0"
 dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="ea359818b357652d000018c0b19161c1534e892d"
@@ -25,7 +25,7 @@ configuration "windowed" {
 	versions "DuiDesignerWindowed" "Tgc_default"
 	sourceFiles "assets/icons/dui-designer.res" platform="windows"
 	lflags "/SUBSYSTEM:WINDOWS" "/ENTRY:wmainCRTStartup" platform="windows-ldc"
-	libs "user32" "gdi32" "advapi32" "shell32" "ole32" "comdlg32" "dwmapi" "winhttp" platform="windows"
+	libs "user32" "gdi32" "advapi32" "shell32" "ole32" "dwmapi" "winhttp" platform="windows"
 }
 
 configuration "application" {
