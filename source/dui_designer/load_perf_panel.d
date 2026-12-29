@@ -22,13 +22,17 @@ struct StudioLoadZoneEntry
     string subtreeHash;
     string lastInvalidatedFrom;
     bool needsRemeasure;
+    bool archived;
     bool hasExplicitLoader;
     uint sampleCount;
     uint slowCount;
     uint lastMs;
     uint meanMs;
+    uint medianMs;
+    uint madMs;
     uint p95Ms;
     uint maxMs;
+    string lastAnomaly;
     string[] lastSteps;
 }
 
@@ -46,7 +50,8 @@ struct StudioLoadMetricsReport
     {
         uint count = 0;
         foreach (ref z; zones)
-            if (!z.needsRemeasure && z.sampleCount >= minSamples && z.p95Ms >= slowThresholdMs)
+            if (!z.archived && !z.needsRemeasure && z.sampleCount >= minSamples
+                && (z.p95Ms >= slowThresholdMs || z.medianMs >= slowThresholdMs))
                 count++;
         return count;
     }
@@ -55,7 +60,16 @@ struct StudioLoadMetricsReport
     {
         uint count = 0;
         foreach (ref z; zones)
-            if (z.needsRemeasure)
+            if (!z.archived && z.needsRemeasure)
+                count++;
+        return count;
+    }
+
+    uint archivedZoneCount() const @safe @nogc pure nothrow
+    {
+        uint count = 0;
+        foreach (ref z; zones)
+            if (z.archived)
                 count++;
         return count;
     }
@@ -182,13 +196,17 @@ StudioLoadMetricsReport parseStudioLoadMetricsKdl(string text, string sourcePath
             else if (key == "subtree-hash") z.subtreeHash = unquote(val);
             else if (key == "last-invalidated-from") z.lastInvalidatedFrom = unquote(val);
             else if (key == "needs-remeasure") z.needsRemeasure = (val == "true" || val == "1");
+            else if (key == "archived") z.archived = (val == "true" || val == "1");
             else if (key == "has-explicit-loader") z.hasExplicitLoader = (val == "true" || val == "1");
             else if (key == "sample-count") z.sampleCount = parseU(val);
             else if (key == "slow-count") z.slowCount = parseU(val);
             else if (key == "last-ms") z.lastMs = parseU(val);
             else if (key == "mean-ms") z.meanMs = parseU(val);
+            else if (key == "median-ms") z.medianMs = parseU(val);
+            else if (key == "mad-ms") z.madMs = parseU(val);
             else if (key == "p95-ms") z.p95Ms = parseU(val);
             else if (key == "max-ms") z.maxMs = parseU(val);
+            else if (key == "last-anomaly") z.lastAnomaly = unquote(val);
             else if (key == "last-steps") z.lastSteps = splitQuotedList(val);
             break;
         case Sec.other:
@@ -285,31 +303,59 @@ Widget buildLoadPerfView(
     }
     else
     {
+        Widget[] archivedCards;
         foreach (ref z; report.zones)
         {
-            const bool isSlow = !z.needsRemeasure && z.sampleCount >= 3 && z.p95Ms >= 1000;
+            if (z.archived)
+            {
+                archivedCards ~= Card(
+                    HStack(
+                        Label(z.label.length ? z.label : z.zoneId, LabelStyle.headline).margin(0),
+                        Badge("archived", BadgeVariant.outline),
+                        z.subtreeHash.length
+                            ? Badge(z.subtreeHash.length > 8 ? z.subtreeHash[0 .. 8] : z.subtreeHash, BadgeVariant.secondary)
+                            : Container().width(0)
+                    ).spacing(6).flexWrap(FlexWrap.Wrap).alignItems(AlignItems.Center),
+                    Label("samples: " ~ to!string(z.sampleCount)
+                        ~ " · p95: " ~ fmtMs(z.p95Ms)
+                        ~ (z.medianMs > 0 ? (" · median: " ~ fmtMs(z.medianMs)) : ""),
+                        LabelStyle.caption)
+                );
+                continue;
+            }
+
+            const bool isSlow = !z.needsRemeasure && z.sampleCount >= 3
+                && (z.p95Ms >= 1000 || z.medianMs >= 1000);
             Widget[] tags = [
                 Label(z.label.length ? z.label : z.zoneId, LabelStyle.headline).margin(0),
                 Badge("id: " ~ z.zoneId, BadgeVariant.outline),
             ];
             if (z.needsRemeasure)
                 tags ~= Badge("needs remeasure", BadgeVariant.secondary);
+            else if (z.lastAnomaly == "statistical-spike")
+                tags ~= Badge("statistical spike", BadgeVariant.destructive);
+            else if (z.lastAnomaly == "ui-hang")
+                tags ~= Badge("ui hang", BadgeVariant.destructive);
+            else if (z.lastAnomaly == "crash-while-loading")
+                tags ~= Badge("crash while loading", BadgeVariant.destructive);
             else if (isSlow && !z.hasExplicitLoader)
-                tags ~= Badge("auto-warning active", BadgeVariant.destructive);
+                tags ~= Badge("chronic slow (auto-warn)", BadgeVariant.destructive);
             else if (isSlow)
                 tags ~= Badge("slow (explicit loader)", BadgeVariant.accent);
             else
                 tags ~= Badge("healthy", BadgeVariant.secondary);
 
+            string statsTxt = "samples: " ~ to!string(z.sampleCount)
+                ~ " · p95: " ~ fmtMs(z.p95Ms);
+            if (z.medianMs > 0)
+                statsTxt ~= " · median: " ~ fmtMs(z.medianMs);
+            if (z.madMs > 0)
+                statsTxt ~= " · MAD: " ~ fmtMs(z.madMs);
+            statsTxt ~= " · mean: " ~ fmtMs(z.meanMs) ~ " · max: " ~ fmtMs(z.maxMs);
+
             Widget[] cardKids = [
                 HStack(tags).spacing(6).flexWrap(FlexWrap.Wrap).alignItems(AlignItems.Center),
-                Label(
-                    "samples: " ~ to!string(z.sampleCount)
-                    ~ " · p95: " ~ fmtMs(z.p95Ms)
-                    ~ " · mean: " ~ fmtMs(z.meanMs)
-                    ~ " · max: " ~ fmtMs(z.maxMs),
-                    LabelStyle.secondary
-                ),
+                Label(statsTxt, LabelStyle.secondary),
             ];
             if (z.needsRemeasure && z.lastInvalidatedFrom.length)
                 cardKids ~= Label("Reset reason: " ~ z.lastInvalidatedFrom, LabelStyle.caption).wrap(true);
@@ -327,6 +373,14 @@ Widget buildLoadPerfView(
                 );
             }
             kids ~= Card(cardKids);
+        }
+
+        if (archivedCards.length)
+        {
+            kids ~= Separator(false);
+            kids ~= Label("Previous build generations (immutable)", LabelStyle.title3).margin(0);
+            foreach (ac; archivedCards)
+                kids ~= ac;
         }
     }
 
@@ -346,24 +400,42 @@ vcs {
 }
 zone "protection-history" {
     label "Protection History"
+    archived true
+    subtree-hash "deadbeef12345678"
     needs-remeasure false
     has-explicit-loader false
     sample-count 4
     p95-ms 7100
+    median-ms 7000
     mean-ms 6950
     max-ms 7200
     last-steps "Connecting","Querying history"
 }
+zone "feed" {
+    label "Threat Feed"
+    archived false
+    needs-remeasure false
+    has-explicit-loader false
+    sample-count 6
+    p95-ms 850
+    median-ms 40
+    mad-ms 2
+    mean-ms 175
+    max-ms 850
+    last-anomaly "statistical-spike"
+}
 zone "settings" {
     label "Settings"
+    archived false
     needs-remeasure true
     last-invalidated-from "descendant changed: fn.loadTheme"
     sample-count 0
 }
 `;
     const rep = parseStudioLoadMetricsKdl(sample, ".dui/load-metrics.kdl");
-    assert(rep.found && rep.zones.length == 2);
-    assert(rep.slowZoneCount() == 1);
+    assert(rep.found && rep.zones.length == 3);
+    assert(rep.slowZoneCount() == 0);
+    assert(rep.archivedZoneCount() == 1);
     assert(rep.invalidatedZoneCount() == 1);
     assert(rep.issuesUrl == "https://github.com/acme/sec-ui/issues");
 
@@ -372,12 +444,13 @@ zone "settings" {
         new SoftwareBackend(760, 600));
     app.dew.resize(760, 600);
     app.frame();
-    bool sawTitle, sawSlow, sawReset;
+    bool sawTitle, sawSpike, sawArchived, sawReset;
     foreach (ref n; app.dew.ui.store.nodes)
     {
         if (n.text == "Load Performance Advisories") sawTitle = true;
-        if (n.text == "Protection History") sawSlow = true;
+        if (n.text == "statistical spike") sawSpike = true;
+        if (n.text == "Previous build generations (immutable)") sawArchived = true;
         if (n.text == "Reset reason: descendant changed: fn.loadTheme") sawReset = true;
     }
-    assert(sawTitle && sawSlow && sawReset);
+    assert(sawTitle && sawSpike && sawArchived && sawReset);
 }
