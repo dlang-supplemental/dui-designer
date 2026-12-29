@@ -11,6 +11,7 @@ import dui.window.whats_new_window : showWhatsNewWindow;
 import dui_designer.builder_view : buildBuilderView;
 import dui_designer.changelog_data : activeChangelogVersion, designerChangelogReleases;
 import dui_designer.designer_splash : designerVersion;
+import dui_designer.load_perf_panel : buildLoadPerfView, loadStudioLoadMetricsReport;
 import dui_designer.state;
 
 WhatsNewActions designerWhatsNewActions(DesignerAppState st) @trusted
@@ -136,7 +137,14 @@ Widget buildDesignerRoot(ref DuiApp app, DesignerAppState st) @trusted
     if (st.pinnedProjectDuiVersion.length)
         leftBar ~= Badge("Project dui " ~ st.pinnedProjectDuiVersion, BadgeVariant.accent);
 
+    const slowLoadCount = st.loadMetricsReport.slowZoneCount();
+    const loadPerfLabel = slowLoadCount > 0 ? "Load Perf (" ~ (() @trusted { import std.conv : to; return to!string(slowLoadCount); })() ~ ")" : "Load Perf";
     Widget[] rightBar = [
+        IconLabelButton(lucideActivity(), loadPerfLabel, () @safe {
+            st.loadMetricsReport = loadStudioLoadMetricsReport();
+            st.view = (st.view == DesignerView.loadPerf) ? DesignerView.builder : DesignerView.loadPerf;
+            rebuild();
+        }, slowLoadCount > 0 ? ButtonVariant.destructive : ButtonVariant.bordered).margin(0).anchorId("top.load_perf"),
         IconLabelButton(lucideLayoutGrid(), "DUI Demo", () @safe {
             if (st.onOpenDemo !is null)
                 st.onOpenDemo("overview", "");
@@ -167,9 +175,27 @@ Widget buildDesignerRoot(ref DuiApp app, DesignerAppState st) @trusted
         SurfaceRole.toolbar, false
     );
 
-    Widget body = (st.view == DesignerView.settings)
-        ? buildSettingsView(app, st)
-        : buildBuilderView(app, st);
+    Widget body;
+    if (st.view == DesignerView.settings)
+        body = buildSettingsView(app, st);
+    else if (st.view == DesignerView.loadPerf)
+        body = buildLoadPerfView(
+            st.loadMetricsReport,
+            () @safe {
+                st.loadMetricsReport = loadStudioLoadMetricsReport();
+                rebuild();
+            },
+            (string url) @safe {
+                if (st.onOpenExternal !is null)
+                    st.onOpenExternal(url);
+            },
+            () @safe {
+                st.view = DesignerView.builder;
+                rebuild();
+            }
+        );
+    else
+        body = buildBuilderView(app, st);
 
     Widget statusBar = StatusBar(
         HStack(

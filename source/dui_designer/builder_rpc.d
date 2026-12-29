@@ -216,6 +216,7 @@ private string appModeStr(DesignerView v) @safe pure nothrow
     final switch (v)
     {
     case DesignerView.builder:  return "builder";
+    case DesignerView.loadPerf: return "load-perf";
     case DesignerView.settings: return "settings";
     }
 }
@@ -450,8 +451,9 @@ final class BuilderRpcService
                     {
                         switch (req.appMode.toLower.strip)
                         {
-                        case "settings": nextView = DesignerView.settings; hasView = true; break;
-                        case "builder":  nextView = DesignerView.builder; hasView = true; break;
+                        case "settings":  nextView = DesignerView.settings; hasView = true; break;
+                        case "load-perf": nextView = DesignerView.loadPerf; hasView = true; break;
+                        case "builder":   nextView = DesignerView.builder; hasView = true; break;
                         default:
                             fillMutStats(resp, false, "Invalid appMode: " ~ req.appMode);
                             return;

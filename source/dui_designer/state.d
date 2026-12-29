@@ -7,6 +7,7 @@ import dui.updates_diagnostics : UpdatesDiagnosticsModel;
 import dui_designer.builder_model : BuilderState;
 import dui_designer.changelog_data : activeChangelogVersion;
 import dui_designer.designer_splash : designerVersion;
+import dui_designer.load_perf_panel : loadStudioLoadMetricsReport, StudioLoadMetricsReport;
 import std.file : exists, mkdirRecurse, readText, write;
 import std.json : JSONType, JSONValue, parseJSON;
 import std.path : buildPath, dirName;
@@ -16,6 +17,7 @@ import std.process : environment;
 enum DesignerView : ubyte
 {
     builder,
+    loadPerf,
     settings,
 }
 
@@ -215,6 +217,7 @@ final class DesignerAppState
     string pinnedProjectDuiVersion;
     string rpcEndpoint;
     bool isDark;
+    StudioLoadMetricsReport loadMetricsReport;
 
     /// Host callbacks populated by `win32_host.d` or headless tests.
     void delegate() @trusted onRequestOpenFile;
@@ -274,6 +277,8 @@ final class DesignerAppState
         updatesModel.toolkit = "dui " ~ duiVersion ~ " / dew " ~ dewVersion;
         updatesModel.daemonStatus = "standalone";
         updatesModel.releaseNotesUrl = "https://github.com/dlang-supplemental/dui-designer/releases/tag/v" ~ designerVersion;
+        if (!skipConfigDisk)
+            loadMetricsReport = loadStudioLoadMetricsReport();
     }
 
     void bindAll(ref DuiApp app) @safe
