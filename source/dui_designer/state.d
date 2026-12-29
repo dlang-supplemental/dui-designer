@@ -217,6 +217,7 @@ final class DesignerAppState
     string pinnedProjectDuiVersion;
     string rpcEndpoint;
     bool isDark;
+    bool simulateDegradedLoad = false;
     StudioLoadMetricsReport loadMetricsReport;
 
     /// Host callbacks populated by `win32_host.d` or headless tests.

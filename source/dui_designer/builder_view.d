@@ -249,6 +249,12 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
             Spacer(),
             unsavedBadge,
             b.silenceSavePrompt ? Badge("Prompt silenced", BadgeVariant.outline) : Container().width(0),
+            StyledButton(st.simulateDegradedLoad ? "Lag: ON" : "Simulate Lag",
+                st.simulateDegradedLoad ? ButtonVariant.destructive : ButtonVariant.bordered,
+                () @safe {
+                    st.simulateDegradedLoad = !st.simulateDegradedLoad;
+                    triggerRebuild();
+                }).height(28).margin(0).anchorId("builder.simulate_lag"),
             ModeToggleSlider("builder-edit-preview", "Edit", lucideWrench(), "Preview", lucideMonitor(),
                 b.previewMode, (bool isPrev) @safe {
                     b.previewMode = isPrev;
@@ -515,11 +521,21 @@ Widget buildBuilderView(ref DuiApp app, DesignerAppState st) @trusted
         }
         auto stagePad = VStack(stageInner).padding(12).width(Length.percent(100)).alignItems(AlignItems.Stretch);
 
-        centerPane = VStack(
+        Widget[] centerKids = [
             vpBar,
             FlushSeparator(false),
-            ScrollView(stagePad).flexGrow(1).minHeight(0).width(Length.percent(100)).clipContent(true).middleClickScroll(true)
-        ).spacing(0).flexGrow(1).height(Length.percent(100)).alignItems(AlignItems.Stretch);
+        ];
+        if (st.simulateDegradedLoad)
+        {
+            centerKids ~= VStack(
+                Alert("Simulated Lag / Skeleton Pass",
+                    "Dynamic data widgets render as content-slot placeholders while static layout chrome stays real.",
+                    AlertVariant.warning)
+            ).paddingXY(12, 8).width(Length.percent(100)).alignItems(AlignItems.Stretch);
+        }
+        centerKids ~= ScrollView(stagePad).flexGrow(1).minHeight(0).width(Length.percent(100)).clipContent(true).middleClickScroll(true);
+
+        centerPane = VStack(centerKids).spacing(0).flexGrow(1).height(Length.percent(100)).alignItems(AlignItems.Stretch);
     }
 
     // --- Right Pane: Contextual Inspector ---
@@ -661,30 +677,47 @@ private Widget renderBuilderNode(DesignerAppState st, string id, void delegate()
         inner = SectionHeader(p.prop("title", "Section"));
         break;
     case "Badge":
-        inner = Badge(p.prop("text", "Badge"), parseBadgeVariant(p.prop("variant", "secondary")));
+        inner = st.simulateDegradedLoad
+            ? PlaceholderPill(76f, 20f)
+            : Badge(p.prop("text", "Badge"), parseBadgeVariant(p.prop("variant", "secondary")));
         break;
     case "StatusTag":
-        inner = StatusTag(p.prop("text", "Ready"), parseUiStatus(p.prop("status", "ready")));
+        inner = st.simulateDegradedLoad
+            ? PlaceholderPill(82f, 22f)
+            : StatusTag(p.prop("text", "Ready"), parseUiStatus(p.prop("status", "ready")));
         break;
     case "Alert":
         inner = Alert(p.prop("title", "Notice"), p.prop("message", ""), parseAlertVariant(p.prop("variant", "info")));
         break;
     case "ProgressBar":
-        inner = ProgressBar(cast(float)(p.propNum("value", 64) / 100.0), cast(float) p.propNum("height", 8));
+        inner = st.simulateDegradedLoad
+            ? PlaceholderBar(0f, cast(float) p.propNum("height", 8))
+            : ProgressBar(cast(float)(p.propNum("value", 64) / 100.0), cast(float) p.propNum("height", 8));
         break;
     case "MeterBar":
-        MeterBarOptions opts;
-        opts.style = parseMeterStyle(p.prop("style", "segmentedRounded"));
-        opts.segmentSeverityHue = p.propBool("severity", true);
-        opts.height = 14f;
-        inner = MeterBar(cast(float)(p.propNum("value", 72) / 100.0), opts);
+        if (st.simulateDegradedLoad)
+        {
+            inner = PlaceholderBar(0f, 14f);
+        }
+        else
+        {
+            MeterBarOptions opts;
+            opts.style = parseMeterStyle(p.prop("style", "segmentedRounded"));
+            opts.segmentSeverityHue = p.propBool("severity", true);
+            opts.height = 14f;
+            inner = MeterBar(cast(float)(p.propNum("value", 72) / 100.0), opts);
+        }
         break;
     case "MetricStatCard":
-        inner = MetricStatCard(p.prop("title", "Metric"), p.prop("value", "0"), p.prop("delta", "")).flexGrow(1);
+        inner = st.simulateDegradedLoad
+            ? PlaceholderCard(p.prop("title", "Metric"), "Loading…", 1).flexGrow(1)
+            : MetricStatCard(p.prop("title", "Metric"), p.prop("value", "0"), p.prop("delta", "")).flexGrow(1);
         break;
     case "Sparkline":
-        inner = Sparkline(splitDoubles(p.prop("values", "10,20,15,30")),
-            cast(float) p.propNum("height", 36), p.propBool("filled", true));
+        inner = st.simulateDegradedLoad
+            ? PlaceholderBar(0f, cast(float) p.propNum("height", 36))
+            : Sparkline(splitDoubles(p.prop("values", "10,20,15,30")),
+                cast(float) p.propNum("height", 36), p.propBool("filled", true));
         break;
     case "LaunchSplash":
         {
