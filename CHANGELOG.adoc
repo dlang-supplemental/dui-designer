@@ -1,5 +1,13 @@
 = changelog
 
+== 2027-01-01
+
+=== File-manager launch notice
+
+* Starting a DUI Designer command from a file manager shows a notice window with the command output.
+* Opening the designer window itself still opens that window.
+* The notice names the designer window title and does not open it.
+
 == 2026-12-31
 
 === Depend on dui 0.8.15 and dew 0.1.31

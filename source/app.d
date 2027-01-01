@@ -21,6 +21,8 @@ import std.file : exists, mkdirRecurse, write;
 import std.path : buildPath;
 import std.stdio : stderr, writeln;
 import std.string : startsWith, strip, toLower;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : cliLaunchNoticeFlag, runCliWithLaunchWindow;
 import tgc.gcobj;
 
 version (Windows)
@@ -343,6 +345,12 @@ private int runDumpShots(string outDir) @trusted
 
 int main(string[] args)
 {
+    CliLaunchSpec spec;
+    spec.toolName = "DUI Designer";
+    spec.designatedGuiTitle = "DUI Designer " ~ designerVersion;
+    if (args.length > 1 && args[1] == cliLaunchNoticeFlag)
+        return runCliWithLaunchWindow(spec, () => 0);
+
     static if (useWin32Host)
     {
         if (args.length > 1)
@@ -350,8 +358,25 @@ int main(string[] args)
     }
 
     if (args.length > 1 && args[1] == "rpc")
-        return runRpcCli(args[2 .. $]);
+        return runCliWithLaunchWindow(spec, () => runRpcCli(args[2 .. $]));
+    if (designerCliOnly(args))
+        return runCliWithLaunchWindow(spec, () => runDesignerMain(args));
+    return runDesignerMain(args);
+}
 
+private bool designerCliOnly(string[] args)
+{
+    foreach (a; args[1 .. $])
+    {
+        if (a == "--version" || a == "-V" || a == "--help" || a == "-h" || a == "--self-test"
+            || a == "--dump-shots" || a.startsWith("--dump-shots="))
+            return true;
+    }
+    return false;
+}
+
+int runDesignerMain(string[] args)
+{
     string openPath;
     string rpcUri = defaultBuilderEndpoint;
     bool disableRpc;
